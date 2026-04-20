@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSPSIT - College Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(16, 185, 129, 0.1);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(16, 185, 129, 0.1);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            background: #ffffff;
+            border-color: rgba(16, 185, 129, 0.4);
+            box-shadow: 0 15px 35px -12px rgba(16, 185, 129, 0.15);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #059669 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.2);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(16, 185, 129, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-item:hover {
+            background: rgba(16, 185, 129, 0.08);
+            color: #059669;
+        }
+
+        .sidebar-item.active {
+            background: linear-gradient(to right, rgba(16, 185, 129, 0.1), transparent);
+            border-left: 4px solid #10b981;
+            color: #059669;
+        }
+        
+        .circular-progress {
+            transition: stroke-dashoffset 1s ease-in-out;
+        }
+
+        /* Prevent autofill color change */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus {
+            -webkit-text-fill-color: white !important;
+            -webkit-box-shadow: 0 0 0px 1000px rgba(255, 255, 255, 0.1) inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- MOCK DATA ---
+        const SAMPLE_STUDENT = {
+            name: "Aman Sharma",
+            id: "BT2021001",
+            year: "3rd Year",
+            branch: "Computer Science",
+            degree: "Bachelor of Technology",
+            cgpa: 8.6,
+            email: "aman.sharma@sspsit.edu.in",
+            phone: "+91 91234 56789",
+            parentPhone: "+91 98765 43210",
+            photo: "https://api.dicebear.com/7.x/avataaars/svg?seed=Aman",
+            classTeacher: "Dr. S. K. Gupta",
+            teacherContact: "+91 99999 11122"
+        };
+
+        // Dynamic Data Generators
+        const generateMockFaculty = () => Array.from({ length: 105 }, (_, i) => ({
+            id: `FAC-${1000 + i}`,
+            name: ["Dr. Arpita Patil", "Prof. Rahul Bansal", "Mr. Sanjeev Kumar", "Ms. Neha Sharma", "Dr. Vikas Deshmukh", "Prof. Amit Varma", "Dr. Shalini Singh"][i % 7] + ` ${i}`,
+            position: ["Professor", "Assistant Professor", "Associate Professor", "Lecturer"][i % 4],
+            email: `fac${1000 + i}@ascc.edu.in`,
+            phone: `+91 9${i % 10}123 8${i % 10}888`,
+            assignedYear: ((i % 4) + 1).toString(),
+            designation: i % 10 === 0 ? "HOD" : i % 5 === 0 ? "Class Teacher" : "Faculty",
+            status: i < 8 ? "Pending" : "Active",
+            photo: `https://api.dicebear.com/7.x/avataaars/svg?seed=fac${i}`
+        }));
+
+        const generateMockStudents = () => Array.from({ length: 3000 }, (_, i) => ({
+            id: `STU-2024-${i + 1000}`,
+            name: ["Aditya", "Sneha", "Rohan", "Anjali", "Vikram", "Pooja", "Arjun", "Kavita"][i % 8] + ` ${i}`,
+            year: ["1st Year", "2nd Year", "3rd Year", "4th Year"][i % 4],
+            branch: ["Computer", "Mechanical", "Civil", "Electrical", "IT", "AI", "EC"][i % 7],
+            status: "Active",
+            cgpa: (7 + Math.random() * 2.5).toFixed(2)
+        }));
+
+        const DBATU_SYLLABUS = {
+            "Computer Science": {
+                "1st Year": ["Engineering Physics", "Mathematics - I", "Basic Electrical", "Engineering Graphics"],
+                "2nd Year": ["Discrete Structures", "Data Structures", "OOP using Java", "Digital Logic", "Computer Architecture"],
+                "3rd Year": ["Operating Systems", "Computer Networks", "Database Systems", "Theory of Computation"],
+                "4th Year": ["Artificial Intelligence", "Cyber Security", "Cloud Computing", "Project Management"]
+            },
+            "IT": {
+                "1st Year": ["Engineering Chemistry", "Mathematics - II", "Programming for Problem Solving", "Workshop Practice"],
+                "2nd Year": ["Communication Theory", "Data Structures", "Microprocessors", "System Programming"],
+                "3rd Year": ["Software Engineering", "Internet of Things", "Data Analytics", "Information Security"],
+                "4th Year": ["Enterprise Resource Planning", "Blockchain", "Digital Forensics", "Advanced Project"]
+            },
+            "Mechanical": {
+                "1st Year": ["Thermodynamics", "Solid Mechanics", "Material Science", "Machine Drawing"],
+                "2nd Year": ["Applied Mathematics - III", "Manufacturing Process", "Fluid Mechanics", "Dynamics of Machinery"],
+                "3rd Year": ["Heat Transfer", "Control Systems", "Design of Machine Elements", "Turbo Machines"],
+                "4th Year": ["CAD/CAM", "Robotics", "Operation Research", "Power Plant Engineering"]
+            }
+        };
+
+            "AI": {
+                "1st Year": ["Mathematics - I", "Engineering Physics", "Programming for AI", "Ethics in AI"],
+                "2nd Year": ["Data Structures", "Statistics for AI", "Machine Learning Intro", "Python for DS"],
+                "3rd Year": ["Deep Learning", "Neural Networks", "Natural Language Processing", "Robotics"],
+                "4th Year": ["Computer Vision", "AI in Healthcare", "Explainable AI", "Advanced Capstone"]
+            },
+            "EC": {
+                "1st Year": ["Mathematics - I", "Engineering Chemistry", "Basic Electronics", "Circuit Theory"],
+                "2nd Year": ["Analog Electronics", "Digital System Design", "Signals & Systems", "Network Analysis"],
+                "3rd Year": ["Microcontrollers", "Control Systems", "Digital Communication", "Electromagnetics"],
+                "4th Year": ["Embedded Systems", "VLSI Design", "Satellite Communication", "Optical Networks"]
+            }
+        };
+
+        const WORKING_STAF_MOCK = [
+            { id: 'STF-P01', name: 'Dr. S. K. Gupta', role: 'Principal', phone: '+91 99999 11122', email: 'principal@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Principal' },
+            { id: 'STF-A01', name: 'Mr. R. J. Joshi', role: 'Registrar', phone: '+91 99999 22233', email: 'admin@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin' },
+            { id: 'STF-L01', name: 'Mrs. S. Patil', role: 'Librarian', phone: '+91 99999 33344', email: 'library@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Library' },
+            { id: 'STF-C01', name: 'Mr. A. V. More', role: 'Accountant', phone: '+91 99999 44455', email: 'accounts@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Accountant' },
+            { id: 'STF-S01', name: 'Mr. Ajay Rathod', role: 'Security Chief', phone: '+91 99999 55566', email: 'security@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Security' },
+            { id: 'STF-E01', name: 'Mr. Nitin Koli', role: 'Estate Manager', phone: '+91 99999 66677', email: 'estate@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Estate' },
+            { id: 'STF-M01', name: 'Mr. V. K. Sharma', role: 'Lab Technician', phone: '+91 99999 77788', email: 'lab@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Lab' },
+            { id: 'STF-T01', name: 'Ms. G. R. More', role: 'Office Clerk', phone: '+91 99999 88899', email: 'office@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Office' },
+            { id: 'STF-G01', name: 'Mr. R. S. Jadhav', role: 'General Clerk', phone: '+91 99999 88111', email: 'gen@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Gen' },
+            { id: 'STF-D01', name: 'Mr. S. P. Desai', role: 'Data Entry', phone: '+91 99999 88222', email: 'data@ascc.edu.in', photo: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Data' }
+        ];
+
+        const SAMPLE_TEACHER = MOCK_FACULTY[0];
+
+        const SUBJECTS = [
+            "Data Structures", "Algorithms", "Web Development", 
+            "Operating Systems", "Computer Networks", "Database Management"
+        ];
+
+        const ATTENDANCE_RECORDS = Array.from({ length: 25 }, (_, i) => ({
+            id: i,
+            date: new Date(2024, 3, 20 - i).toLocaleDateString(),
+            subject: SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)],
+            status: Math.random() > 0.15 ? "Present" : "Absent",
+            time: "09:00 AM - 10:00 AM"
+        }));
+
+        const DOCUMENTS = {
+            notes: [
+                { name: "Unit 1: Graph Theory.pdf", date: "Mar 15, 2024", size: "2.4 MB" },
+                { name: "Dynamic Programming.pdf", date: "Mar 10, 2024", size: "1.8 MB" }
+            ],
+            assignments: [
+                { name: "Assignment 4: Red-Black Trees", date: "Mar 20, 2024", size: "450 KB" }
+            ],
+            projects: [
+                { name: "Major Project: CMS Architecture", date: "Feb 28, 2024", size: "5.1 MB" }
+            ]
+        };
+
+        const RESULTS = [
+            { exam: "CA 1", score: 18, total: 20 },
+            { exam: "CA 2", score: 17, total: 20 },
+            { exam: "Mid Semester", score: 34, total: 40 },
+            { exam: "Final Semester", score: 86, total: 100 }
+        ];
+
+        // --- COMPONENTS ---
+
+        const Icon = ({ name, className = "w-5 h-5", size = 20 }) => {
+            useEffect(() => {
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [name]);
+            return <i data-lucide={name} className={className} style={{'--lucide-stroke-width': 2}}></i>;
+        };
+
+        const CircularProgress = ({ percentage, label, colorClass = "text-emerald-500", size = 120 }) => {
+            const radius = size * 0.4;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percentage / 100) * circumference;
+
+            return (
+                <div className="flex flex-col items-center justify-center space-y-2">
+                    <div className="relative" style={{ width: size, height: size }}>
+                        <svg className="w-full h-full transform -rotate-90">
+                            <circle
+                                cx={size/2}
+                                cy={size/2}
+                                r={radius}
+                                stroke="currentColor"
+                                strokeWidth="8"
+                                fill="transparent"
+                                className="text-slate-100"
+                            />
+                            <circle
+                                cx={size/2}
+                                cy={size/2}
+                                r={radius}
+                                stroke="currentColor"
+                                strokeWidth="8"
+                                fill="transparent"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={offset}
+                                strokeLinecap="round"
+                                className={`${colorClass} circular-progress transition-all duration-1000`}
+                            />
+                        </svg>
+                        <div className="absolute inset-0 flex items-center justify-center font-bold text-xl">
+                            {percentage}%
+                        </div>
+                    </div>
+                    <span className="text-sm font-medium text-slate-500">{label}</span>
+                </div>
+            );
+        };
+
+        const StatCard = ({ icon, label, value, color }) => (
+            <div className="glass-card p-4 rounded-xl flex items-center space-x-4">
+                <div className={`p-3 rounded-lg ${color} bg-opacity-20 text-white`}>
+                    <Icon name={icon} />
+                </div>
+                <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider">{label}</p>
+                    <p className="text-xl font-bold">{value}</p>
+                </div>
+            </div>
+        );
+
+        // --- VIEWS ---
+
+        const LoginView = ({ onLogin }) => {
+            const [role, setRole] = useState('student');
+            const [showPass, setShowPass] = useState(false);
+            const [id, setId] = useState('');
+            const [pass, setPass] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                onLogin(role, id, pass);
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center relative overflow-hidden p-6 bg-slate-900">
+                    <div className="absolute inset-0 z-0">
+                        <img 
+                            src="https://images.unsplash.com/photo-1592280771190-3e2e4d571952?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" 
+                            className="w-full h-full object-cover opacity-80" 
+                            alt="College Building"
+                        />
+                        <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-[1px]"></div>
+                    </div>
+
+                    <div className="glass-card w-full max-w-md p-10 rounded-[3.5rem] animate-fade-in shadow-2xl relative z-10 border border-white/40 backdrop-blur-3xl bg-white/30">
+                        <div className="flex flex-col items-center mb-10 text-center">
+                            <a 
+                                href="https://mgsmasc.ac.in/admission_proce.php" 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="w-28 h-28 flex items-center justify-center mb-6 drop-shadow-2xl brightness-125 hover:scale-105 transition-transform cursor-pointer"
+                            >
+                                <img src="./logo.png" alt="ASC College Logo" className="w-full h-full object-contain" />
+                            </a>
+                            <h1 className="text-2xl font-black leading-tight text-white tracking-tight drop-shadow-md">
+                                Arts, Science and Commerce College <br/>
+                                <span className="text-emerald-400 font-bold drop-shadow-sm">Smt. S. S. Patil Institute of Technology</span>
+                            </h1>
+                            <p className="text-emerald-100 mt-4 font-black uppercase tracking-[0.1em] text-[10px] bg-emerald-900/30 px-4 py-1.5 rounded-full inline-block border border-emerald-500/20 shadow-inner">
+                                Affiliated to DBATU University, Lonere
+                            </p>
+                        </div>
+
+                        <div className="flex bg-white/10 p-1 rounded-xl mb-8 backdrop-blur-sm border border-white/10">
+                            {['student', 'teacher', 'admin'].map(r => (
+                                <button 
+                                    key={r}
+                                    onClick={() => setRole(r)}
+                                    className={`flex-1 py-3 rounded-lg text-sm font-bold capitalize transition-all ${role === r ? 'bg-emerald-600 text-white shadow-lg' : 'text-emerald-100 hover:text-white hover:bg-white/5'}`}
+                                >
+                                    {r}
+                                </button>
+                            ))}
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div>
+                                <label className="block text-xs font-bold text-emerald-200 uppercase mb-2 ml-1">
+                                    {role === 'student' ? 'Student ID' : role === 'admin' ? 'Admin Username' : 'Faculty ID'}
+                                </label>
+                                <div className="relative group/input">
+                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-emerald-400 group-focus-within/input:text-emerald-300 transition-colors">
+                                        <Icon name="user" className="w-5 h-5" />
+                                    </div>
+                                    <input 
+                                        type="text" 
+                                        required
+                                        value={id}
+                                        onChange={(e) => setId(e.target.value)}
+                                        className="w-full bg-white/10 border border-white/30 rounded-2xl py-4 pl-12 pr-4 focus:outline-none focus:bg-white/20 focus:border-emerald-400 transition-all text-white placeholder-emerald-100/50"
+                                        placeholder={role === 'student' ? 'e.g. BT2021001' : role === 'admin' ? 'e.g. ADMIN01' : 'e.g. FAC-CS-042'}
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-emerald-200 uppercase mb-2 ml-1">Password</label>
+                                <div className="relative group/input">
+                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-emerald-400 group-focus-within/input:text-emerald-300 transition-colors">
+                                        <Icon name="lock" className="w-5 h-5" />
+                                    </div>
+                                    <input 
+                                        type={showPass ? "text" : "password"} 
+                                        required
+                                        value={pass}
+                                        onChange={(e) => setPass(e.target.value)}
+                                        className="w-full bg-white/10 border border-white/30 rounded-2xl py-4 pl-12 pr-10 focus:outline-none focus:bg-white/20 focus:border-emerald-400 transition-all text-white placeholder-emerald-100/50"
+                                        placeholder="••••••••"
+                                    />
+                                    <button 
+                                        type="button"
+                                        onClick={() => setShowPass(!showPass)}
+                                        className="absolute inset-y-0 right-0 pr-4 flex items-center text-emerald-400 hover:text-white"
+                                    >
+                                        <Icon name={showPass ? "eye-off" : "eye"} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 rounded-[1.5rem] shadow-xl shadow-emerald-600/20 transform hover:-translate-y-1 transition-all uppercase tracking-widest text-sm">
+                                Secure Access
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const ADMIN_USER = {
+            name: "Super Admin",
+            id: "ADMIN-001",
+            role: "admin",
+            photo: "https://api.dicebear.com/7.x/avataaars/svg?seed=Admin"
+        };
+
+        const SplashScreen = ({ onComplete }) => {
+            useEffect(() => {
+                const timer = setTimeout(onComplete, 3500);
+                return () => clearTimeout(timer);
+            }, []);
+
+            return (
+                <div className="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center p-6 text-center">
+                    <div className="max-w-md w-full animate-fade-in flex flex-col items-center">
+                        <a 
+                            href="https://mgsmasc.ac.in/admission_proce.php" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="w-40 h-40 mb-8 drop-shadow-2xl hover:scale-105 transition-transform cursor-pointer"
+                        >
+                            <img src="./logo.png" alt="College Logo" className="w-full h-full object-contain" />
+                        </a>
+                        <h1 className="text-3xl font-bold text-slate-900 leading-tight mb-2">
+                            Arts, Science and Commerce College <br/>
+                            <span className="text-emerald-600">Smt. Sharchchandrika Suresh Patil Institute of Technology</span>
+                        </h1>
+                        <div className="w-48 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-6 mb-8">
+                            <div className="h-full bg-emerald-600 animate-[loading_3s_ease-in-out_forwards]"></div>
+                        </div>
+                        <div className="text-slate-400 font-medium tracking-widest uppercase text-xs">
+                            System Initializing...
+                        </div>
+                    </div>
+                    <div className="absolute bottom-12 left-0 right-0 text-center">
+                        <p className="text-slate-400 text-sm font-medium">Powered by</p>
+                        <p className="text-lg font-black text-slate-900 tracking-tighter">CACTOSOFT</p>
+                    </div>
+                    <style>{`
+                        @keyframes loading {
+                            0% { width: 0%; }
+                            100% { width: 100%; }
+                        }
+                    `}</style>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [showSplash, setShowSplash] = useState(true);
+            const [user, setUser] = useState(null);
+            const [view, setView] = useState('dashboard');
+            const [loading, setLoading] = useState(false);
+
+            // Safe Persistence Helper
+            const safeSave = (key, data) => {
+                try {
+                    localStorage.setItem(key, JSON.stringify(data));
+                } catch (e) {
+                    console.warn("Storage limit reached, changes may not persist.");
+                }
+            };
+
+            // Lazy-Loading State Management
+            const [studentsDb, setStudentsDb] = useState([]);
+            const [staffDb, setStaffDb] = useState([]);
+            const [workingStaffDb, setWorkingStaffDb] = useState([]);
+            const [documentsDb, setDocumentsDb] = useState([]);
+            const [notificationsDb, setNotificationsDb] = useState([]);
+            const [isReady, setIsReady] = useState(false);
+
+            useEffect(() => {
+                const initializeApp = () => {
+                    try {
+                        const savedStaff = localStorage.getItem('sspsit_staff');
+                        const savedStudents = localStorage.getItem('sspsit_students');
+                        const savedWorking = localStorage.getItem('sspsit_working_staff');
+
+                        setStaffDb(savedStaff && JSON.parse(savedStaff).length > 60 ? JSON.parse(savedStaff) : generateMockFaculty());
+                        setStudentsDb(savedStudents && JSON.parse(savedStudents).length > 2500 ? JSON.parse(savedStudents) : generateMockStudents());
+                        setWorkingStaffDb(savedWorking ? JSON.parse(savedWorking) : WORKING_STAF_MOCK);
+                        
+                        const savedDocs = localStorage.getItem('sspsit_docs');
+                        setDocumentsDb(savedDocs ? JSON.parse(savedDocs) : []);
+                        
+                        const savedNotes = localStorage.getItem('sspsit_notifications');
+                        setNotificationsDb(savedNotes ? JSON.parse(savedNotes) : []);
+                        
+                        setIsReady(true);
+                    } catch (e) {
+                        console.error("Storage corrupt, resetting data...");
+                        setStaffDb(generateMockFaculty());
+                        setStudentsDb(generateMockStudents());
+                        setWorkingStaffDb(WORKING_STAF_MOCK);
+                        setIsReady(true);
+                    }
+                };
+
+                // Execute with delay to allow UI to mount
+                const timer = setTimeout(initializeApp, 100);
+                return () => clearTimeout(timer);
+            }, []);
+
+            if (!isReady) return <SplashScreen onComplete={() => {}} />;
+
+            const [toast, setToast] = useState(null);
+
+            // Persistence Sync
+            useEffect(() => {
+                localStorage.setItem('sspsit_students', JSON.stringify(studentsDb));
+                localStorage.setItem('sspsit_staff', JSON.stringify(staffDb));
+                localStorage.setItem('sspsit_documents', JSON.stringify(documentsDb));
+                localStorage.setItem('sspsit_notifications', JSON.stringify(notificationsDb));
+            }, [studentsDb, staffDb, documentsDb, notificationsDb]);
+
+            const showToast = (message) => {
+                setToast(message);
+                setTimeout(() => setToast(null), 4000);
+            };
+
+            const handleLogin = (role, id, password) => {
+                setLoading(true);
+                setTimeout(() => {
+                    if (role === 'admin') {
+                        if (id === 'ADMIN01' && password === 'admin123') {
+                            setUser(ADMIN_USER);
+                        } else {
+                            showToast("Invalid Credentials. Please use the Admin ID/Password.");
+                        }
+                    } else if (role === 'student') {
+                        const found = studentsDb.find(s => s.id === id);
+                        if (found) {
+                            if (found.status === 'Blocked') {
+                                showToast("Your account has been blocked by Admin.");
+                                setLoading(false);
+                                return;
+                            }
+                            if (found.password && found.password !== password) {
+                                setLoading(false);
+                                showToast('Incorrect password. Please try again.');
+                                return;
+                            }
+                            setUser({ ...found, role });
+                        } else {
+                            showToast("Student ID not found. Registering via College Database...");
+                            setUser({ ...SAMPLE_STUDENT, role });
+                        }
+                    } else {
+                        const found = staffDb.find(s => s.id === id);
+                        if (found) {
+                            if (found.status === 'Blocked') {
+                                showToast("Your faculty account is blocked.");
+                                setLoading(false);
+                                return;
+                            }
+                            setUser({ ...found, role });
+                        } else {
+                            setUser({ ...SAMPLE_TEACHER, role });
+                        }
+                    }
+                    setLoading(false);
+                }, 1000);
+            };
+
+            const handleLogout = () => {
+                setUser(null);
+                setView('dashboard');
+            };
+
+            if (showSplash) return <SplashScreen onComplete={() => setShowSplash(false)} />;
+
+            if (loading) return (
+                <div className="min-h-screen flex items-center justify-center bg-slate-50">
+                    <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-emerald-600"></div>
+                </div>
+            );
+
+            if (!user) return <LoginView onLogin={handleLogin} />;
+
+            return (
+                <div className="flex h-screen overflow-hidden relative">
+                    {/* Global Toast */}
+                    {toast && (
+                        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 animate-bounce">
+                            <div className="bg-emerald-600 text-white px-6 py-3 rounded-full shadow-2xl flex items-center space-x-3 font-bold border-2 border-white">
+                                <Icon name="bell" className="w-5 h-5" />
+                                <span>{toast}</span>
+                            </div>
+                        </div>
+                    )}
+                    {/* Sidebar */}
+                    <div className="w-72 bg-white border-r border-slate-200 flex flex-col p-6 space-y-8 shadow-xl">
+                        <div className="flex items-center space-x-3 mb-4">
+                            <div className="w-12 h-12 flex-shrink-0 animate-float drop-shadow-md">
+                                <img src="./logo.png" alt="ASC College Logo" className="w-full h-full object-contain" />
+                            </div>
+                            <h1 className="font-bold text-xl leading-none text-slate-900">
+                                SSPSIT <br/>
+                                <span className="text-xs text-emerald-600 uppercase tracking-tighter font-black">Powered by CACTOSOFT</span>
+                            </h1>
+                        </div>
+
+                        <div className="flex items-center space-x-4 p-4 glass-card rounded-2xl">
+                            <img src={user.photo} className="w-12 h-12 rounded-full border-2 border-emerald-500/50" alt="profile" />
+                            <div className="overflow-hidden">
+                                <p className="font-bold truncate text-slate-900">{user.name}</p>
+                                <p className="text-xs text-slate-500 truncate">{user.role === 'student' ? user.id : user.position}</p>
+                            </div>
+                        </div>
+
+                        <nav className="flex-1 space-y-2 overflow-y-auto custom-scrollbar">
+                            {user.role === 'student' ? (
+                                <>
+                                    <SidebarItem active={view === 'dashboard'} icon="layout-dashboard" label="Dashboard" onClick={() => setView('dashboard')} />
+                                    <SidebarItem active={view === 'attendance'} icon="check-square" label="Attendance" onClick={() => setView('attendance')} />
+                                    <SidebarItem active={view === 'syllabus'} icon="book-open" label="DBATU Syllabus" onClick={() => setView('syllabus')} />
+                                    <SidebarItem active={view === 'documents'} icon="file-text" label="Documents" onClick={() => setView('documents')} />
+                                    <SidebarItem active={view === 'results'} icon="award" label="Results" onClick={() => setView('results')} />
+                                    <SidebarItem active={view === 'contacts'} icon="phone-call" label="Staff Contacts" onClick={() => setView('contacts')} />
+                                    <SidebarItem active={view === 'schedule'} icon="calendar" label="Schedule" onClick={() => setView('schedule')} />
+                                    <SidebarItem active={view === 'profile'} icon="user-circle" label="About You" onClick={() => setView('profile')} />
+                                </>
+                            ) : user.role === 'admin' ? (
+                                <>
+                                    <SidebarItem active={view === 'dashboard'} icon="layout-dashboard" label="Dashboard" onClick={() => setView('dashboard')} />
+                                    <SidebarItem active={view === 'staff'} icon="users" label="Faculty Master" onClick={() => setView('staff')} />
+                                    <SidebarItem active={view === 'working'} icon="briefcase" label="Working Staff" onClick={() => setView('working')} />
+                                    <SidebarItem active={view === 'approvals'} icon="check-circle" label="Login Approvals" onClick={() => setView('approvals')} />
+                                    <SidebarItem active={view === 'meetings'} icon="calendar-plus" label="Schedule Meeting" onClick={() => setView('meetings')} />
+                                    <SidebarItem active={view === 'roles'} icon="shield" label="Role Manager" onClick={() => setView('roles')} />
+                                    <SidebarItem active={view === 'broadcast'} icon="bell" label="Broadcast" onClick={() => setView('broadcast')} />
+                                    <SidebarItem active={view === 'resources'} icon="folder" label="Resource Center" onClick={() => setView('resources')} />
+                                    <SidebarItem active={view === 'settings'} icon="settings" label="Portal Settings" onClick={() => setView('settings')} />
+                                </>
+                            ) : (
+                                <>
+                                    <SidebarItem active={view === 'dashboard'} icon="layout-dashboard" label="Dashboard" onClick={() => setView('dashboard')} />
+                                    <SidebarItem active={view === 'takeAttendance'} icon="users" label="Take Attendance" onClick={() => setView('takeAttendance')} />
+                                    <SidebarItem active={view === 'upload'} icon="upload-cloud" label="Upload Documents" onClick={() => setView('upload')} />
+                                    <SidebarItem active={view === 'registration'} icon="user-plus" label="Student Registration" onClick={() => setView('registration')} />
+                                    <SidebarItem active={view === 'schedule'} icon="calendar" label="My Weekly Schedule" onClick={() => setView('schedule')} />
+                                    <SidebarItem active={view === 'profile'} icon="user-circle" label="About You" onClick={() => setView('profile')} />
+                                </>
+                            )}
+                        </nav>
+
+                        <div className="pt-4 border-t border-slate-100 mb-2">
+                             <div className="flex items-center space-x-2 text-slate-400 mb-4 px-4">
+                                <Icon name="shield-check" size={14} />
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Ecosystem Secured</span>
+                             </div>
+                             <button 
+                                onClick={handleLogout}
+                                className="w-full flex items-center space-x-3 text-rose-500 hover:bg-rose-500/10 p-4 rounded-xl transition-all font-bold"
+                            >
+                                <Icon name="log-out" />
+                                <span>Logout</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 flex flex-col bg-slate-50 overflow-hidden">
+                        <header className="h-20 border-b border-slate-200 flex items-center justify-between px-8 bg-white z-10">
+                            <div>
+                                <h2 className="text-2xl font-bold capitalize text-slate-900">{view.replace(/([A-Z])/g, ' $1').trim()}</h2>
+                                <p className="text-slate-500 text-sm">SSPSIT Digital Ecosystem • Academic Session 2024</p>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                                <div className="hidden md:flex flex-col text-right mr-4 border-r pr-4 border-slate-100">
+                                    <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest">Powered by</p>
+                                    <p className="font-bold text-slate-900 leading-none">CACTOSOFT</p>
+                                </div>
+                                <button 
+                                    onClick={() => setView('portal_notifications')}
+                                    className="p-2 text-slate-400 hover:text-emerald-600 border border-slate-100 rounded-lg relative transition-all"
+                                >
+                                    <Icon name="bell" />
+                                    {notificationsDb.some(n => n.recipientId === user.id && !n.read) && (
+                                        <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white animate-pulse"></span>
+                                    )}
+                                </button>
+                                <button className="p-2 text-slate-400 hover:text-emerald-600 border border-slate-100 rounded-lg">
+                                    <Icon name="search" />
+                                </button>
+                            </div>
+                        </header>
+
+                        <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                            <div className="max-w-7xl mx-auto space-y-8 animate-fade-in">
+                                {user.role === 'student' ? (
+                                    view === 'portal_notifications' ? <NotificationCenter notificationsDb={notificationsDb} setNotificationsDb={setNotificationsDb} user={user} /> :
+                                    view === 'contacts' ? <StaffContacts workingStaffDb={workingStaffDb} staffDb={staffDb} /> :
+                                    view === 'syllabus' ? <SyllabusPortal user={user} /> :
+                                    view === 'schedule' ? <Timetable user={user} /> :
+                                    <StudentPortal view={view} setView={setView} user={user} documentsDb={documentsDb} />
+                                ) : user.role === 'admin' ? (
+                                    <AdminPortal 
+                                        view={view} 
+                                        setView={setView} 
+                                        user={user} 
+                                        staffDb={staffDb} 
+                                        setStaffDb={setStaffDb}
+                                        workingStaffDb={workingStaffDb}
+                                        setWorkingStaffDb={setWorkingStaffDb}
+                                        studentsDb={studentsDb}
+                                        setStudentsDb={setStudentsDb}
+                                        documentsDb={documentsDb}
+                                        notificationsDb={notificationsDb}
+                                        setNotificationsDb={setNotificationsDb}
+                                        showToast={showToast}
+                                    />
+                                ) : (
+                                    view === 'portal_notifications' ? <NotificationCenter notificationsDb={notificationsDb} setNotificationsDb={setNotificationsDb} user={user} /> :
+                                    <TeacherPortal 
+                                        view={view} 
+                                        setView={setView} 
+                                        user={user} 
+                                        setDocumentsDb={setDocumentsDb} 
+                                        documentsDb={documentsDb}
+                                        studentsDb={studentsDb}
+                                        setStudentsDb={setStudentsDb}
+                                        showToast={showToast}
+                                    />
+                                )}
+                            </div>
+                            
+                            <footer className="mt-12 py-8 border-t border-slate-200 text-center text-slate-400">
+                                <p className="text-sm">© 2024 SSPSIT Institute of Technology. All Rights Reserved.</p>
+                                <p className="text-xs mt-1 font-bold">Managed by <span className="text-emerald-600">CACTOSOFT Digital Solutions</span></p>
+                            </footer>
+                        </main>
+                    </div>
+                </div>
+            );
+        };
+
+        const SidebarItem = ({ icon, label, active, onClick }) => (
+            <button 
+                onClick={onClick}
+                className={`w-full flex items-center space-x-3 p-4 rounded-xl sidebar-item font-medium ${active ? 'active' : 'text-slate-400'}`}
+            >
+                <Icon name={icon} className="w-5 h-5" />
+                <span>{label}</span>
+            </button>
+        );
+
+        // --- STUDENT MODULE ---
+
+        const StudentPortal = ({ view, setView, user, documentsDb }) => {
+            switch(view) {
+                case 'dashboard': return <StudentDashboard user={user} setView={setView} />;
+                case 'attendance': return <StudentAttendance />;
+                case 'documents': return <StudentDocuments documentsDb={documentsDb} />;
+                case 'results': return <StudentResults />;
+                case 'progress': return <StudentProgress />;
+                case 'schedule': return <StudentSchedule />;
+                case 'profile': return <StudentProfile user={user} />;
+                default: return <StudentDashboard user={user} setView={setView} />;
+            }
+        };
+
+        const StudentDashboard = ({ user, setView }) => (
+            <>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="glass-card p-8 rounded-3xl flex items-center justify-center cursor-pointer" onClick={() => setView('attendance')}>
+                        <CircularProgress percentage={78} label="Theory Attendance" colorClass="text-emerald-500" />
+                    </div>
+                    <div className="glass-card p-8 rounded-3xl flex items-center justify-center cursor-pointer" onClick={() => setView('attendance')}>
+                        <CircularProgress percentage={85} label="Practical Attendance" colorClass="text-emerald-500" />
+                    </div>
+                    <div className="glass-card p-8 rounded-3xl flex items-center justify-center cursor-pointer" onClick={() => setView('attendance')}>
+                        <CircularProgress percentage={81} label="Overall Attendance" colorClass="text-emerald-500" />
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-6">
+                    <QuickLink icon="check-square" label="Attendance" color="bg-blue-500" onClick={() => setView('attendance')} />
+                    <QuickLink icon="file-text" label="Documents" color="bg-purple-500" onClick={() => setView('documents')} />
+                    <QuickLink icon="award" label="Results" color="bg-amber-500" onClick={() => setView('results')} />
+                    <QuickLink icon="trending-up" label="Progress" color="bg-emerald-500" onClick={() => setView('progress')} />
+                    <QuickLink icon="calendar" label="Schedule" color="bg-rose-500" onClick={() => setView('schedule')} />
+                </div>
+
+                <div className="glass-card p-6 rounded-3xl mt-8">
+                    <h3 className="text-xl font-bold mb-6 flex items-center space-x-3">
+                        <Icon name="clock" className="text-emerald-600" />
+                        <span>Today's Class Schedule</span>
+                    </h3>
+                    <div className="space-y-4">
+                        <ScheduleRow subject="Data Structures" teacher="Dr. Priya Singh" room="Lab 302" time="09:00 AM" />
+                        <ScheduleRow subject="Algorithms" teacher="Prof. R. Malik" room="LH 101" time="11:00 AM" />
+                        <ScheduleRow subject="Operating Systems" teacher="Dr. S. Kulkarni" room="LH 205" time="01:30 PM" />
+                        <ScheduleRow subject="Web Development" teacher="Mr. V. Gupta" room="Lab 102" time="03:00 PM" />
+                    </div>
+                </div>
+            </>
+        );
+
+        const QuickLink = ({ icon, label, color, onClick }) => (
+            <button onClick={onClick} className="glass-card p-6 rounded-3xl flex flex-col items-center group transition-all">
+                <div className={`${color} p-4 rounded-2xl mb-3 shadow-lg group-hover:scale-110 transition-all`}>
+                    <Icon name={icon} className="text-white w-6 h-6" />
+                </div>
+                <span className="font-bold">{label}</span>
+            </button>
+        );
+
+        const ScheduleRow = ({ subject, teacher, room, time }) => (
+            <div className="flex items-center justify-between p-4 bg-slate-800/30 rounded-2xl hover:bg-slate-800/50 transition-all group">
+                <div className="flex items-center space-x-4">
+                    <div className="bg-emerald-600/10 text-emerald-600 p-2 rounded-lg">
+                        <Icon name="book-open" />
+                    </div>
+                    <div>
+                        <p className="font-bold">{subject}</p>
+                        <p className="text-xs text-slate-400">{teacher}</p>
+                    </div>
+                </div>
+                <div className="text-right">
+                    <p className="font-bold flex items-center justify-end text-sm"><Icon name="map-pin" size={14} className="mr-1" /> {room}</p>
+                    <p className="text-xs text-emerald-600">{time}</p>
+                </div>
+            </div>
+        );
+
+        const StudentAttendance = () => (
+            <div className="space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <StatCard icon="file-text" label="Theory" value="78%" color="bg-emerald-500" />
+                    <StatCard icon="laptop" label="Practical" value="85%" color="bg-emerald-500" />
+                    <StatCard icon="activity" label="Overall" value="81%" color="bg-emerald-500" />
+                </div>
+                <div className="glass-card rounded-3xl overflow-hidden">
+                    <div className="p-6 border-b border-slate-800 flex justify-between items-center">
+                        <h3 className="font-bold text-xl">Detailed Records</h3>
+                        <div className="flex space-x-2">
+                            <span className="px-3 py-1 bg-emerald-500/10 text-emerald-600 rounded-full text-xs font-bold">Present: 184</span>
+                            <span className="px-3 py-1 bg-rose-500/10 text-rose-500 rounded-full text-xs font-bold">Absent: 42</span>
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead className="bg-slate-50 text-slate-500 text-sm">
+                                <tr>
+                                    <th className="p-6">Date</th>
+                                    <th className="p-6">Subject</th>
+                                    <th className="p-6">Time</th>
+                                    <th className="p-6">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-800">
+                                {ATTENDANCE_RECORDS.map(rec => (
+                                    <tr key={rec.id} className="hover:bg-slate-800/20 transition-all">
+                                        <td className="p-6 font-medium">{rec.date}</td>
+                                        <td className="p-6">{rec.subject}</td>
+                                        <td className="p-6 text-slate-400">{rec.time}</td>
+                                        <td className="p-6">
+                                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${rec.status === 'Present' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-500'}`}>
+                                                {rec.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const StudentDocuments = ({ documentsDb }) => {
+            const [tab, setTab] = useState('notes');
+            
+            const handleDownload = (docName) => {
+                const toast = document.createElement('div');
+                toast.className = "fixed bottom-8 left-1/2 -translate-x-1/2 z-[200] bg-slate-900 text-white px-8 py-4 rounded-3xl font-bold shadow-2xl flex items-center space-x-4 animate-bounce border-2 border-emerald-500";
+                toast.innerHTML = `<i data-lucide="download" class="w-6 h-6 text-emerald-500"></i><span>Downloading ${docName} directly to your device...</span>`;
+                document.body.appendChild(toast);
+                if(window.lucide) window.lucide.createIcons();
+                
+                // Simulate real blob download
+                setTimeout(() => {
+                    const blob = new Blob(["Simulated Document Content: " + docName], { type: "text/plain" });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = docName.replace('.pdf', '') + "_SSPSIT.pdf";
+                    a.click();
+                    document.body.removeChild(toast);
+                }, 2000);
+            };
+
+            return (
+                <div className="space-y-6">
+                    <div className="flex space-x-4">
+                        {['notes', 'assignments', 'projects'].map(t => (
+                            <button 
+                                key={t}
+                                onClick={() => setTab(t)}
+                                className={`px-6 py-2 rounded-xl transition-all capitalize font-bold ${tab === t ? 'bg-emerald-600 text-white shadow-lg' : 'bg-white border border-slate-200 text-slate-500 hover:text-emerald-600'}`}
+                            >
+                                {t}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {documentsDb[tab] && documentsDb[tab].map((doc, i) => (
+                            <div key={i} className="glass-card p-6 rounded-3xl flex flex-col hover:shadow-emerald-500/10">
+                                <div className="bg-emerald-600/10 w-16 h-16 rounded-2xl flex items-center justify-center mb-4">
+                                    <Icon name="file-text" className="w-8 h-8 text-emerald-600" />
+                                </div>
+                                <h4 className="font-bold text-lg mb-1 truncate">{doc.name}</h4>
+                                <p className="text-sm text-slate-400 mb-6">{doc.date} • {doc.size}</p>
+                                <button 
+                                    onClick={() => handleDownload(doc.name)}
+                                    className="mt-auto w-full py-4 bg-emerald-600 text-white rounded-2xl flex items-center justify-center space-x-3 font-bold transition-all hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-600/30"
+                                >
+                                    <Icon name="download" size={20} />
+                                    <span>Download Directly</span>
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const StudentResults = () => (
+            <div className="space-y-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {RESULTS.map((res, i) => (
+                        <div key={i} className="glass-card p-6 rounded-3xl border-t-4 border-emerald-500">
+                            <p className="text-slate-400 text-sm font-medium mb-1 uppercase tracking-wider">{res.exam}</p>
+                            <div className="flex items-baseline space-x-2">
+                                <span className="text-3xl font-bold">{res.score}</span>
+                                <span className="text-slate-500">/ {res.total}</span>
+                            </div>
+                            <div className="w-full bg-slate-800 h-2 rounded-full mt-4">
+                                <div className="bg-emerald-500 h-full rounded-full" style={{width: `${(res.score/res.total)*100}%`}}></div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                <div className="glass-card rounded-3xl overflow-hidden">
+                    <div className="p-6 border-b border-slate-800">
+                        <h3 className="font-bold text-xl">Subject-wise Performance</h3>
+                    </div>
+                    <table className="w-full text-left">
+                        <thead className="bg-slate-900/50 text-slate-400 text-sm">
+                            <tr>
+                                <th className="p-6">Subject</th>
+                                <th className="p-6">CA 1</th>
+                                <th className="p-6">CA 2</th>
+                                <th className="p-6">Mid Sem</th>
+                                <th className="p-6">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800">
+                            {SUBJECTS.map((s, i) => (
+                                <tr key={i} className="hover:bg-slate-800/20 transition-all">
+                                    <td className="p-6 font-bold">{s}</td>
+                                    <td className="p-6">18/20</td>
+                                    <td className="p-6">17/20</td>
+                                    <td className="p-6">34/40</td>
+                                    <td className="p-6 text-emerald-600 font-bold">Pass</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+
+        const StudentProgress = () => (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="glass-card p-8 rounded-3xl space-y-8">
+                    <h3 className="text-xl font-bold mb-4">Academic Progress</h3>
+                    <ProgressBar label="Assignment Completion" value={92} color="bg-emerald-600" />
+                    <ProgressBar label="Lab Work Completion" value={85} color="bg-emerald-500" />
+                    <ProgressBar label="Curriculum Coverage" value={65} color="bg-amber-500" />
+                    <ProgressBar label="Semester Completion" value={72} color="bg-emerald-600" />
+                </div>
+                <div className="glass-card p-8 rounded-3xl">
+                    <h3 className="text-xl font-bold mb-6">Attendance Trend</h3>
+                    <div className="h-64 flex items-end justify-between space-x-2">
+                        {[45, 68, 85, 82, 90, 88, 81].map((h, i) => (
+                            <div key={i} className="flex-1 group relative">
+                                <div 
+                                    className="bg-emerald-600/40 group-hover:bg-emerald-600 transition-all rounded-t-lg w-full" 
+                                    style={{height: `${h}%`}}
+                                >
+                                    <div className="opacity-0 group-hover:opacity-100 absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-3 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap">
+                                        Week {i+1}: {h}%
+                                    </div>
+                                </div>
+                                <p className="text-[10px] text-slate-500 mt-2 text-center">W{i+1}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const ProgressBar = ({ label, value, color }) => (
+            <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                    <span className="font-medium text-slate-600">{label}</span>
+                    <span className="font-bold text-emerald-600">{value}%</span>
+                </div>
+                <div className="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                    <div className={`${color} h-full rounded-full transition-all duration-1000 shadow-lg`} style={{width: `${value}%`}}></div>
+                </div>
+            </div>
+        );
+
+        const StudentSchedule = () => (
+            <div className="space-y-6">
+                <div className="flex space-x-4 mb-8">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                        <div key={day} className={`flex-1 p-4 rounded-2xl text-center group cursor-pointer transition-all ${day === 'Wed' ? 'bg-emerald-600 text-white shadow-xl' : 'glass-card border-none hover:bg-slate-100'}`}>
+                            <p className={`text-xs uppercase font-bold ${day === 'Wed' ? 'text-emerald-100' : 'text-slate-500'}`}>{day}</p>
+                            <p className="font-bold text-lg mt-1">20</p>
+                        </div>
+                    ))}
+                </div>
+                <div className="space-y-4">
+                    <ScheduleRow subject="Data Structures" teacher="Dr. Priya Singh" room="Lab 302" time="09:00 AM" />
+                    <ScheduleRow subject="Algorithms" teacher="Prof. R. Malik" room="LH 101" time="11:00 AM" />
+                    <div className="py-4 flex items-center justify-center border-y border-dashed border-slate-700/50">
+                        <span className="text-xs text-slate-500 font-bold uppercase tracking-widest">Lunch Break (12:00 PM - 01:00 PM)</span>
+                    </div>
+                    <ScheduleRow subject="Operating Systems" teacher="Dr. S. Kulkarni" room="LH 205" time="01:30 PM" />
+                    <ScheduleRow subject="Web Development" teacher="Mr. V. Gupta" room="Lab 102" time="03:00 PM" />
+                </div>
+            </div>
+        );
+
+        const StudentProfile = ({ user }) => (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-1 space-y-6">
+                    <div className="glass-card p-8 rounded-3xl text-center">
+                        <div className="relative inline-block mb-6">
+                            <img src={user.photo} className="w-32 h-32 rounded-3xl border-4 border-white shadow-2xl" alt="profile" />
+                            <div className="absolute -bottom-2 -right-2 bg-emerald-600 p-2 rounded-xl shadow-lg">
+                                <Icon name="camera" className="w-4 h-4 text-white" />
+                            </div>
+                        </div>
+                        <h3 className="text-2xl font-bold text-slate-900">{user.name}</h3>
+                        <p className="text-emerald-600 font-medium mt-1">{user.branch}</p>
+                        <p className="text-xs text-slate-400 mt-1">{user.degree} • {user.year}</p>
+                        <div className="mt-6 pt-6 border-t border-slate-100 grid grid-cols-2 gap-4">
+                            <div className="bg-emerald-50 p-3 rounded-2xl text-center">
+                                <p className="text-2xl font-black text-emerald-600">{user.cgpa}</p>
+                                <p className="text-xs text-slate-500 font-bold">CGPA</p>
+                            </div>
+                            <div className="bg-blue-50 p-3 rounded-2xl text-center">
+                                <p className="text-2xl font-black text-blue-600">81%</p>
+                                <p className="text-xs text-slate-500 font-bold">Attendance</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="glass-card p-6 rounded-3xl">
+                        <h4 className="font-bold mb-4 flex items-center space-x-2 text-slate-900">
+                            <Icon name="users" className="text-emerald-600" />
+                            <span>Class Teacher</span>
+                        </h4>
+                        <div className="flex items-center space-x-4">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Priya" className="w-12 h-12 rounded-2xl border-2 border-emerald-100" alt="teacher" />
+                            <div>
+                                <p className="font-bold text-slate-900">{user.classTeacher}</p>
+                                <p className="text-xs text-emerald-600 font-medium">{user.teacherContact}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="glass-card p-6 rounded-3xl">
+                        <h4 className="font-bold mb-4 flex items-center space-x-2 text-slate-900">
+                            <Icon name="phone" className="text-emerald-600" />
+                            <span>Quick Contacts</span>
+                        </h4>
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                                <div className="flex items-center space-x-2">
+                                    <Icon name="user" className="w-4 h-4 text-slate-400" />
+                                    <span className="text-sm font-medium text-slate-700">Student</span>
+                                </div>
+                                <span className="text-sm font-bold text-emerald-600">{user.phone || 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                                <div className="flex items-center space-x-2">
+                                    <Icon name="users" className="w-4 h-4 text-slate-400" />
+                                    <span className="text-sm font-medium text-slate-700">Parent</span>
+                                </div>
+                                <span className="text-sm font-bold text-emerald-600">{user.parentPhone || 'N/A'}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div className="lg:col-span-2 space-y-6">
+                    <div className="glass-card p-8 rounded-3xl">
+                        <h3 className="text-xl font-bold mb-6 border-b border-slate-100 pb-4 text-slate-900">Academic Profile</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <InfoItem label="Roll Number" value={user.id} />
+                            <InfoItem label="Academic Year" value={user.year} />
+                            <InfoItem label="Branch" value={user.branch} />
+                            <InfoItem label="Degree" value={user.degree} />
+                            <InfoItem label="Current CGPA" value={user.cgpa} />
+                            <InfoItem label="Email Address" value={user.email} />
+                        </div>
+                    </div>
+                    <div className="glass-card p-8 rounded-3xl">
+                        <h3 className="text-xl font-bold mb-6 border-b border-slate-100 pb-4 text-slate-900">Enrolled Subjects</h3>
+                        <div className="flex flex-wrap gap-3">
+                            {SUBJECTS.map(s => (
+                                <span key={s} className="px-4 py-2 bg-emerald-600/10 text-emerald-700 rounded-xl font-bold text-sm border border-emerald-500/20">{s}</span>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="glass-card p-8 rounded-3xl">
+                        <h3 className="text-xl font-bold mb-6 border-b border-slate-100 pb-4 text-slate-900">Performance Summary</h3>
+                        <div className="space-y-4">
+                            <ProgressBar label="Theory Attendance" value={78} color="bg-emerald-500" />
+                            <ProgressBar label="Practical Attendance" value={85} color="bg-blue-500" />
+                            <ProgressBar label="Assignment Completion" value={92} color="bg-purple-500" />
+                            <ProgressBar label="Overall CGPA Progress" value={86} color="bg-amber-500" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const InfoItem = ({ label, value }) => (
+            <div>
+                <p className="text-xs text-slate-500 uppercase tracking-widest font-bold mb-1">{label}</p>
+                <p className="font-bold text-lg">{value}</p>
+            </div>
+        );
+
+        // --- ADMIN MODULE ---
+
+        const NotificationCenter = ({ notificationsDb, setNotificationsDb, user }) => {
+            useEffect(() => {
+                setNotificationsDb(prev => prev.map(n => n.recipientId === user.id ? { ...n, read: true } : n));
+            }, []);
+            const userNotes = notificationsDb.filter(n => n.recipientId === user.id);
+            return (
+                <div className="max-w-2xl mx-auto space-y-6">
+                    <div className="flex items-center justify-between mb-4 text-slate-900">
+                        <h2 className="text-2xl font-bold">Official Notifications</h2>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{userNotes.length} Messages</span>
+                    </div>
+                    {userNotes.length === 0 ? (
+                        <div className="glass-card p-12 text-center rounded-[3rem]">
+                            <Icon name="mail-open" className="mx-auto w-12 h-12 text-slate-200 mb-4" />
+                            <p className="text-slate-400 font-medium">No new notifications in your inbox.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {userNotes.map((n, i) => (
+                                <div key={i} className={`glass-card p-6 rounded-3xl border-l-4 transition-all ${n.message.includes('Congratulations') ? 'border-emerald-500 bg-emerald-50/20' : 'border-slate-200'}`}>
+                                    <div className="flex justify-between items-start mb-2">
+                                        <span className="text-[10px] font-black uppercase text-slate-400">{n.date}</span>
+                                        {n.message.includes('Congratulations') && <Icon name="award" className="text-emerald-600" size={16} />}
+                                    </div>
+                                    <p className="text-slate-700 font-medium leading-relaxed">{n.message}</p>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const StaffContacts = ({ workingStaffDb, staffDb }) => {
+            const principal = workingStaffDb.find(s => s.role === 'Principal');
+            const hods = staffDb.filter(s => s.designation === 'HOD');
+            
+            return (
+                <div className="space-y-8 animate-fade-in">
+                    <div className="flex items-center space-x-4 mb-2">
+                        <div className="bg-emerald-600 p-3 rounded-2xl text-white"><Icon name="phone-call" /></div>
+                        <div>
+                            <h2 className="text-2xl font-bold">Official Directory</h2>
+                            <p className="text-slate-500">Contact details for key college departments & faculty</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {/* Principal Card */}
+                        {principal && (
+                            <div className="glass-card p-6 rounded-[2.5rem] border-2 border-emerald-500/20 bg-emerald-50/10">
+                                <div className="flex items-center space-x-4 mb-6">
+                                    <img src={principal.photo} className="w-16 h-16 rounded-3xl border-2 border-emerald-500 shadow-lg" alt="Principal" />
+                                    <div>
+                                        <h3 className="font-bold text-lg text-slate-900">{principal.name}</h3>
+                                        <p className="text-xs font-black uppercase tracking-widest text-emerald-600">Principal</p>
+                                    </div>
+                                </div>
+                                <div className="space-y-3">
+                                    <div className="flex items-center space-x-3 text-sm text-slate-500">
+                                        <Icon name="phone" size={14} /> <span>{principal.phone}</span>
+                                    </div>
+                                    <div className="flex items-center space-x-3 text-sm text-slate-500">
+                                        <Icon name="mail" size={14} /> <span>{principal.email}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* College Official Email */}
+                        <div className="glass-card p-6 rounded-[2.5rem] flex flex-col items-center justify-center text-center bg-slate-900 text-white">
+                            <Icon name="mail" size={32} className="text-emerald-500 mb-4" />
+                            <h3 className="font-bold">Official College Email</h3>
+                            <p className="text-emerald-400 font-medium">info@ascc.edu.in</p>
+                            <p className="text-xs text-slate-400 mt-2">Available 24/7 for support</p>
+                        </div>
+                    </div>
+
+                    <h3 className="text-lg font-bold text-slate-900 mt-8 mb-4">Heads of Departments (HODs)</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {hods.map((hod, i) => (
+                            <div key={i} className="glass-card p-5 rounded-3xl hover:border-emerald-500/50">
+                                <div className="flex items-center space-x-3 mb-4">
+                                    <img src={hod.photo} className="w-12 h-12 rounded-2xl" alt="HOD" />
+                                    <div className="overflow-hidden">
+                                        <h4 className="font-bold truncate text-sm">{hod.name}</h4>
+                                        <p className="text-[10px] text-emerald-600 font-bold">HOD - {["CS", "ME", "EE", "CE"][i % 4]}</p>
+                                    </div>
+                                </div>
+                                <div className="text-xs text-slate-500 space-y-2">
+                                    <div className="flex items-center space-x-2"><Icon name="phone" size={12} /> <span>{hod.phone}</span></div>
+                                    <div className="flex items-center space-x-2"><Icon name="mail" size={12} /> <span className="truncate">{hod.email}</span></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const AdminPortal = ({ view, setView, staffDb, setStaffDb, workingStaffDb, setWorkingStaffDb, studentsDb, setStudentsDb, documentsDb, notificationsDb, setNotificationsDb, showToast }) => {
+            switch(view) {
+                case 'dashboard': return <AdminDashboard staffDb={staffDb} workingStaffDb={workingStaffDb} studentsDb={studentsDb} />;
+                case 'staff': return <StaffMaster staffDb={staffDb} setStaffDb={setStaffDb} showToast={showToast} />;
+                case 'working': return <WorkingStaffMaster workingStaffDb={workingStaffDb} setWorkingStaffDb={setWorkingStaffDb} showToast={showToast} />;
+                case 'approvals': return <LoginApprovals staffDb={staffDb} setStaffDb={setStaffDb} studentsDb={studentsDb} setStudentsDb={setStudentsDb} showToast={showToast} />;
+                case 'meetings': return <MeetingScheduler staffDb={staffDb} setNotificationsDb={setNotificationsDb} showToast={showToast} />;
+                case 'roles': return <RoleManager staffDb={staffDb} setStaffDb={setStaffDb} setNotificationsDb={setNotificationsDb} showToast={showToast} />;
+                case 'broadcast': return <BroadcastView staffDb={staffDb} setNotificationsDb={setNotificationsDb} showToast={showToast} />;
+                case 'resources': return <ResourceAudit documentsDb={documentsDb} />;
+                case 'settings': return <PortalSettings />;
+                default: return <AdminDashboard staffDb={staffDb} workingStaffDb={workingStaffDb} studentsDb={studentsDb} />;
+            }
+        };
+
+        const LoginApprovals = ({ staffDb, setStaffDb, studentsDb, setStudentsDb, showToast }) => {
+            const pendingStaff = staffDb.filter(s => s.status === 'Pending');
+            const pendingStudents = studentsDb.filter(s => s.status === 'Pending');
+
+            const handleApprove = (type, id) => {
+                if (type === 'staff') {
+                    setStaffDb(staffDb.map(s => s.id === id ? { ...s, status: 'Active' } : s));
+                } else {
+                    setStudentsDb(studentsDb.map(s => s.id === id ? { ...s, status: 'Active' } : s));
+                }
+                showToast("User login approved successfully.");
+            };
+
+            return (
+                <div className="space-y-8 animate-fade-in">
+                    <div className="flex items-center space-x-4">
+                        <div className="bg-emerald-600 p-4 rounded-3xl text-white shadow-lg"><Icon name="check-circle" size={32} /></div>
+                        <div>
+                            <h2 className="text-2xl font-bold">Pending Login Approvals</h2>
+                            <p className="text-slate-500 text-sm">Security audit for new registrations</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div className="glass-card p-6 rounded-3xl">
+                            <h3 className="font-bold mb-4 flex items-center space-x-2">
+                                <Icon name="users" className="text-blue-500" />
+                                <span>Faculty Requests ({pendingStaff.length})</span>
+                            </h3>
+                            <div className="space-y-3">
+                                {pendingStaff.length === 0 ? <p className="text-slate-400 text-sm p-4 text-center">No pending faculty requests.</p> :
+                                 pendingStaff.map(s => (
+                                    <div key={s.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                                        <div className="flex items-center space-x-3">
+                                            <img src={s.photo} className="w-10 h-10 rounded-full" />
+                                            <div>
+                                                <p className="font-bold text-sm">{s.name}</p>
+                                                <p className="text-[10px] text-slate-400">{s.id}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex space-x-2">
+                                            <button onClick={() => handleApprove('staff', s.id)} className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-md"><Icon name="check" size={14} /></button>
+                                            <button className="p-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-all shadow-md"><Icon name="x" size={14} /></button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="glass-card p-6 rounded-3xl">
+                            <h3 className="font-bold mb-4 flex items-center space-x-2">
+                                <Icon name="user" className="text-purple-500" />
+                                <span>Student Requests ({pendingStudents.length})</span>
+                            </h3>
+                            <div className="space-y-3">
+                                {pendingStudents.length === 0 ? <p className="text-slate-400 text-sm p-4 text-center">No pending student requests.</p> :
+                                 pendingStudents.map(s => (
+                                    <div key={s.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                                        <div>
+                                            <p className="font-bold text-sm">{s.name}</p>
+                                            <p className="text-[10px] text-slate-400">{s.id}</p>
+                                        </div>
+                                        <div className="flex space-x-2">
+                                            <button onClick={() => handleApprove('student', s.id)} className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-md"><Icon name="check" size={14} /></button>
+                                            <button className="p-2 bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-all shadow-md"><Icon name="x" size={14} /></button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const MeetingScheduler = ({ staffDb, setNotificationsDb, showToast }) => {
+            const [form, setForm] = useState({ title: '', date: '', type: 'Campus Gathering', audience: 'All Faculty' });
+
+            const handleSchedule = (e) => {
+                e.preventDefault();
+                const note = {
+                    recipientId: 'ALL',
+                    message: `🗓️ MEETING SCHEDULED: "${form.title}" on ${form.date}. Location: Conference Hall. Attendance Mandatory.`,
+                    date: new Date().toLocaleString(),
+                    read: false
+                };
+                // Broadcast to all
+                const broadcast = staffDb.map(s => ({ ...note, recipientId: s.id }));
+                setNotificationsDb(prev => [...broadcast, ...prev]);
+                showToast("Meeting Scheduled & Invites sent to Faculty.");
+                setForm({ title: '', date: '', type: 'Campus Gathering', audience: 'All Faculty' });
+            };
+
+            return (
+                <div className="max-w-xl glass-card p-10 rounded-[3rem] animate-fade-in">
+                    <h2 className="text-2xl font-bold mb-8 flex items-center space-x-3">
+                        <Icon name="calendar-plus" className="text-blue-600" />
+                        <span>Institutional Meeting Scheduler</span>
+                    </h2>
+                    <form onSubmit={handleSchedule} className="space-y-6">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Meeting Title</label>
+                            <input value={form.title} onChange={e=>setForm({...form, title:e.target.value})} type="text" className="w-full bg-white border p-4 rounded-2xl font-bold" placeholder="e.g. Academic Council Meeting" required />
+                        </div>
+                        <div className="grid grid-cols-2 gap-6">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Date & Time</label>
+                                <input value={form.date} onChange={e=>setForm({...form, date:e.target.value})} type="datetime-local" className="w-full bg-white border p-4 rounded-2xl font-bold" required />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Category</label>
+                                <select value={form.type} onChange={e=>setForm({...form, type:e.target.value})} className="w-full bg-white border p-4 rounded-2xl font-bold">
+                                    <option>Academic Council</option>
+                                    <option>Staff Welfare</option>
+                                    <option>Campus Gathering</option>
+                                    <option>Emergency Session</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" className="w-full bg-slate-900 text-white font-bold py-5 rounded-3xl shadow-2xl text-lg flex items-center justify-center space-x-3 transition-transform hover:scale-[1.02]">
+                            <Icon name="send" />
+                            <span>Schedule & Notify Participants</span>
+                        </button>
+                    </form>
+                </div>
+            );
+        };
+
+        const WorkingStaffMaster = ({ workingStaffDb, setWorkingStaffDb, showToast }) => {
+            const [showAdd, setShowAdd] = useState(false);
+            const [newS, setNewS] = useState({ name: '', role: '', phone: '', email: '' });
+
+            const handleAdd = (e) => {
+                e.preventDefault();
+                setWorkingStaffDb([...workingStaffDb, { ...newS, id: `STF-${Math.floor(Math.random()*1000)}`, photo: `https://api.dicebear.com/7.x/avataaars/svg?seed=${newS.name}` }]);
+                setShowAdd(false);
+                showToast("Working staff member added.");
+            };
+
+            return (
+                <div className="space-y-8">
+                     <div className="flex justify-between items-center">
+                        <h2 className="text-2xl font-bold">Working Staff (Non-Teaching)</h2>
+                        <button onClick={() => setShowAdd(true)} className="bg-slate-900 text-white px-6 py-3 rounded-xl font-bold flex items-center space-x-2 shadow-lg">
+                            <Icon name="plus" />
+                            <span>Add Personnel</span>
+                        </button>
+                    </div>
+
+                    {showAdd && (
+                        <div className="glass-card p-8 rounded-3xl animate-fade-in border-2 border-slate-900/10">
+                            <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <input type="text" placeholder="Name" className="bg-white border p-3 rounded-xl" onChange={e => setNewS({...newS, name: e.target.value})} required />
+                                <input type="text" placeholder="Role (e.g. Clerk)" className="bg-white border p-3 rounded-xl" onChange={e => setNewS({...newS, role: e.target.value})} required />
+                                <input type="text" placeholder="Phone" className="bg-white border p-3 rounded-xl" onChange={e => setNewS({...newS, phone: e.target.value})} required />
+                                <button type="submit" className="bg-slate-900 text-white rounded-xl font-bold">Save Staff</button>
+                            </form>
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {workingStaffDb.map(s => (
+                            <div key={s.id} className="glass-card p-6 rounded-3xl flex items-center space-x-4">
+                                <img src={s.photo} className="w-14 h-14 rounded-2xl border-2 border-slate-100" alt="stf" />
+                                <div className="overflow-hidden">
+                                    <h4 className="font-bold text-slate-900">{s.name}</h4>
+                                    <p className="text-xs bg-slate-100 text-slate-500 inline-block px-2 py-0.5 rounded-full font-bold mb-2">{s.role}</p>
+                                    <p className="text-[10px] text-slate-400 flex items-center"><Icon name="phone" size={10} className="mr-1" /> {s.phone}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const SyllabusPortal = ({ user }) => {
+            const branch = user.branch || "Computer Science";
+            const year = user.year || "1st Year";
+            const subjects = DBATU_SYLLABUS[branch]?.[year] || DBATU_SYLLABUS["Computer Science"]["1st Year"];
+
+            return (
+                <div className="space-y-8 animate-fade-in">
+                    <div>
+                        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Your DBATU Syllabus</h2>
+                        <p className="text-emerald-600 font-bold uppercase tracking-widest text-xs mt-1">{branch} • {year}</p>
+                    </div>
+
+                    <div className="glass-card p-10 rounded-[3.5rem] border-2 border-emerald-500/10">
+                        <div className="flex items-center justify-between mb-8">
+                            <h3 className="text-xl font-bold text-slate-900">Current Semester Curriculum</h3>
+                            <button className="flex items-center space-x-2 text-emerald-600 font-black text-[10px] uppercase tracking-widest border-2 border-emerald-500/20 px-5 py-2.5 rounded-full hover:bg-emerald-50 transition-all">
+                                <Icon name="download" size={14} />
+                                <span>Official DBATU PDF</span>
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {subjects.map((subject, i) => (
+                                <div key={i} className="flex items-center space-x-5 p-6 bg-slate-50 rounded-[2rem] border border-slate-100 group hover:border-emerald-500/30 transition-all cursor-pointer shadow-sm hover:shadow-md">
+                                    <div className="bg-white w-12 h-12 flex items-center justify-center rounded-2xl shadow-sm text-emerald-600 font-black group-hover:bg-emerald-600 group-hover:text-white transition-all text-xl">{i+1}</div>
+                                    <div className="flex-1">
+                                        <p className="font-bold text-slate-900 leading-tight">{subject}</p>
+                                        <div className="flex items-center space-x-3 mt-1">
+                                            <span className="text-[9px] uppercase font-black text-emerald-500/60 tracking-tighter bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-500/10">Core Subject</span>
+                                            <span className="text-[9px] uppercase font-black text-slate-400 tracking-tighter">Code: DB-{branch.slice(0,2)}-{i+10}</span>
+                                        </div>
+                                    </div>
+                                    <Icon name="arrow-right" className="text-slate-300 group-hover:text-emerald-500 transition-all" size={16} />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Timetable = ({ user }) => {
+            const branch = user.branch || "Computer Science";
+            const year = user.year || "3rd Year";
+            const subjects = DBATU_SYLLABUS[branch]?.[year] || ["Engineering Physics", "Mathematics", "Programming", "Electronics"];
+
+            return (
+                <div className="space-y-8 animate-fade-in">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="text-3xl font-black text-slate-900 tracking-tight">Academic Roster</h2>
+                            <p className="text-slate-500 font-medium">Daily Teaching Schedule • {branch}</p>
+                        </div>
+                        <div className="bg-emerald-600 text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-lg shadow-emerald-600/20">Active Session</div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        {[
+                            { time: "09:00 - 10:00", subject: subjects[0], room: "L-201", type: "Lecture" },
+                            { time: "10:00 - 11:00", subject: subjects[1], room: "L-202", type: "Lecture" },
+                            { time: "11:30 - 12:30", subject: subjects[2], room: "Lab-4", type: "Practical" },
+                            { time: "12:30 - 01:30", subject: "Lunch Break", room: "Cafeteria", type: "Break" },
+                            { time: "01:30 - 02:30", subject: subjects[3], room: "L-201", type: "Lecture" },
+                            { time: "02:30 - 03:30", subject: subjects[0], room: "Seminar Hall", type: "Seminar" }
+                        ].map((s, i) => (
+                            <div key={i} className="glass-card p-6 rounded-[2.5rem] border-2 border-slate-50 hover:border-emerald-500/20 shadow-sm relative overflow-hidden group">
+                                <div className={`absolute top-0 right-0 w-24 h-24 -mt-8 -mr-8 rounded-full opacity-5 transition-transform group-hover:scale-150 ${s.type === 'Lecture' ? 'bg-emerald-600' : 'bg-amber-600'}`}></div>
+                                <div className="flex justify-between items-start mb-4">
+                                    <span className="text-[10px] font-black uppercase text-slate-400 bg-slate-50 px-2 py-1 rounded-md">{s.type}</span>
+                                    <span className="text-xs font-bold text-emerald-600 italic">{s.time}</span>
+                                </div>
+                                <h4 className="text-lg font-black text-slate-900 mb-2 leading-tight">{s.subject}</h4>
+                                <div className="flex items-center text-xs text-slate-500 font-medium">
+                                    <Icon name="map-pin" size={12} className="mr-1" />
+                                    <span>{s.room}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+
+        const AdminDashboard = ({ staffDb, workingStaffDb, studentsDb }) => {
+            const counts = {
+                y1: staffDb.filter(s => s.assignedYear === '1').length,
+                y2: staffDb.filter(s => s.assignedYear === '2').length,
+                y3: staffDb.filter(s => s.assignedYear === '3').length,
+                y4: staffDb.filter(s => s.assignedYear === '4').length,
+                total: staffDb.length,
+                working: workingStaffDb.length,
+                students: studentsDb.length
+            };
+
+            return (
+                <div className="space-y-8 animate-fade-in pb-20">
+                    <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                        <StatCard icon="users" label="Year 1 Staff" value={counts.y1} color="bg-blue-500" />
+                        <StatCard icon="users" label="Year 2 Staff" value={counts.y2} color="bg-purple-500" />
+                        <StatCard icon="users" label="Year 3 Staff" value={counts.y3} color="bg-amber-500" />
+                        <StatCard icon="users" label="Year 4 Staff" value={counts.y4} color="bg-rose-500" />
+                        <StatCard icon="briefcase" label="Working Staff" value={counts.working} color="bg-slate-700" />
+                        <StatCard icon="graduation-cap" label="Total Students" value={counts.students} color="bg-emerald-600 shadow-emerald-500/20" />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div className="glass-card p-8 rounded-3xl">
+                            <h3 className="text-xl font-bold mb-6">Staff Distribution (50+ Faculty Online)</h3>
+                            <div className="h-64 flex items-end justify-between space-x-4">
+                                {[counts.y1, counts.y2, counts.y3, counts.y4].map((v, i) => (
+                                    <div key={i} className="flex-1 flex flex-col items-center">
+                                        <div className="bg-emerald-500 w-full rounded-t-xl transition-all duration-1000 shadow-lg shadow-emerald-500/20" style={{height: `${(v/Math.max(counts.total, 1))*100}%`, minHeight: '10%'}}></div>
+                                        <p className="text-xs font-bold mt-2">Year {i+1}</p>
+                                        <p className="text-[10px] text-slate-400">{v} Members</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="glass-card p-8 rounded-3xl">
+                            <h3 className="text-xl font-bold mb-6">Upcoming Admin Actions</h3>
+                            <div className="space-y-4">
+                                {[
+                                    { msg: "Verify 52 pending faculty profiles for 2024 Audit.", status: "Urgent", color: "bg-rose-500", view: "staff" },
+                                    { msg: "Generate Monthly Attendance Report (Due tomorrow).", status: "Task", color: "bg-amber-500", view: "resources" },
+                                    { msg: "Staff roles for new academic session finalized.", status: "Done", color: "bg-emerald-500", view: "settings" },
+                                    { msg: "Principal's meeting scheduled for 11:30 AM.", status: "Meeting", color: "bg-blue-500", view: "roles" }
+                                ].map((a, i) => (
+                                    <div 
+                                        key={i} 
+                                        onClick={() => setView(a.view)}
+                                        className="flex items-center space-x-4 p-4 bg-white border border-slate-100 rounded-3xl hover:border-emerald-500 hover:shadow-lg hover:shadow-emerald-500/10 transition-all cursor-pointer group"
+                                    >
+                                        <div className={`w-2 h-10 rounded-full ${a.color} group-hover:scale-y-110 transition-all`}></div>
+                                        <div className="flex-1">
+                                            <p className="text-sm font-bold text-slate-900 group-hover:text-emerald-600 transition-all">{a.msg}</p>
+                                            <span className="text-[10px] font-black uppercase text-slate-400">{a.status}</span>
+                                        </div>
+                                        <Icon name="chevron-right" className="text-slate-300 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" size={16} />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+
+        const StaffMaster = ({ staffDb, setStaffDb, showToast }) => {
+            const [showAdd, setShowAdd] = useState(false);
+            const [newStaff, setNewStaff] = useState({ name: '', id: '', position: 'Assistant Professor', photo: '' });
+
+            const handleAdd = (e) => {
+                e.preventDefault();
+                const teacher = {
+                    ...newStaff,
+                    email: `${newStaff.id.toLowerCase()}@sspsit.edu.in`,
+                    subjects: [],
+                    status: 'Active',
+                    photo: newStaff.photo || `https://api.dicebear.com/7.x/avataaars/svg?seed=${newStaff.name}`
+                };
+                setStaffDb([...staffDb, teacher]);
+                setShowAdd(false);
+                showToast("New faculty added to Master List.");
+            };
+
+            const toggleBlock = (id) => {
+                setStaffDb(staffDb.map(s => s.id === id ? { ...s, status: s.status === 'Blocked' ? 'Active' : 'Blocked' } : s));
+                showToast("User status updated successfully.");
+            };
+
+            return (
+                <div className="space-y-8">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-2xl font-bold">Faculty Management</h2>
+                        <button onClick={() => setShowAdd(true)} className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold flex items-center space-x-2 shadow-lg hover:bg-emerald-700 transition-all">
+                            <Icon name="plus" />
+                            <span>Add New Teacher</span>
+                        </button>
+                    </div>
+
+                    {showAdd && (
+                        <div className="glass-card p-8 rounded-3xl animate-fade-in border-2 border-emerald-500/20">
+                            <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <input type="text" placeholder="Full Name" className="bg-white border p-3 rounded-xl" onChange={e => setNewStaff({...newStaff, name: e.target.value})} required />
+                                <input type="text" placeholder="Employee ID" className="bg-white border p-3 rounded-xl" onChange={e => setNewStaff({...newStaff, id: e.target.value})} required />
+                                <div className="flex space-x-3">
+                                    <select className="flex-1 bg-white border p-3 rounded-xl" onChange={e => setNewStaff({...newStaff, position: e.target.value})}>
+                                        <option>Assistant Professor</option>
+                                        <option>Associate Professor</option>
+                                        <option>HOD</option>
+                                    </select>
+                                    <button type="submit" className="bg-emerald-600 text-white px-6 rounded-xl font-bold">Save</button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+
+                    <div className="glass-card rounded-3xl overflow-hidden">
+                        <table className="w-full text-left">
+                            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+                                <tr>
+                                    <th className="p-6">Faculty</th>
+                                    <th className="p-6">ID & Position</th>
+                                    <th className="p-6">Assignments</th>
+                                    <th className="p-6">Status</th>
+                                    <th className="p-6">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {staffDb.map(s => (
+                                    <tr key={s.id} className="hover:bg-slate-50/50 transition-all">
+                                        <td className="p-6">
+                                            <div className="flex items-center space-x-4">
+                                                <img src={s.photo} className="w-10 h-10 rounded-full" />
+                                                <span className="font-bold">{s.name}</span>
+                                            </div>
+                                        </td>
+                                        <td className="p-6">
+                                            <p className="font-medium text-sm">{s.id}</p>
+                                            <p className="text-xs text-slate-400">{s.position}</p>
+                                        </td>
+                                        <td className="p-6">
+                                            <span className="text-xs bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full font-bold">
+                                                {s.designation || 'Faculty'}
+                                            </span>
+                                        </td>
+                                        <td className="p-6">
+                                            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter ${s.status === 'Blocked' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'}`}>
+                                                {s.status}
+                                            </span>
+                                        </td>
+                                        <td className="p-6">
+                                            <button 
+                                                onClick={() => toggleBlock(s.id)}
+                                                className={`p-2 rounded-lg transition-all ${s.status === 'Blocked' ? 'text-emerald-600 bg-emerald-50' : 'text-rose-500 bg-rose-50'}`}
+                                            >
+                                                <Icon name={s.status === 'Blocked' ? 'unlock' : 'user-x'} size={18} />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        };
+
+        const RoleManager = ({ staffDb, setStaffDb, setNotificationsDb, showToast }) => {
+            const [selectedStaff, setSelectedStaff] = useState('');
+            const [role, setRole] = useState('Class Teacher');
+            const [year, setYear] = useState('1');
+
+            const handlePromote = (e) => {
+                e.preventDefault();
+                if (!selectedStaff) return;
+
+                const staff = staffDb.find(s => s.id === selectedStaff);
+                
+                // Update Staff DB
+                setStaffDb(staffDb.map(s => s.id === selectedStaff ? {
+                    ...s,
+                    designation: `${role} (Year ${year})`,
+                    assignedYear: year
+                } : s));
+
+                // Notification Trigger
+                const newNote = {
+                    recipientId: selectedStaff,
+                    message: `Congratulations! 🎊 You have been selected as the ${role} for Year ${year}. Please check your profile for new management tools.`,
+                    date: new Date().toLocaleString(),
+                    read: false
+                };
+                setNotificationsDb(prev => [newNote, ...prev]);
+
+                showToast(`Staff Promoted! Success notification sent to ${staff.name}.`);
+                setSelectedStaff('');
+            };
+
+            return (
+                <div className="max-w-2xl glass-card p-10 rounded-[3rem]">
+                    <h2 className="text-2xl font-bold mb-8 flex items-center space-x-3">
+                        <Icon name="shield-check" className="text-emerald-600" />
+                        <span>Role Delegation</span>
+                    </h2>
+                    <form onSubmit={handlePromote} className="space-y-6">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Select Faculty Member</label>
+                            <select value={selectedStaff} onChange={e => setSelectedStaff(e.target.value)} className="w-full bg-white border p-4 rounded-2xl font-bold">
+                                <option value="">-- Choose Staff --</option>
+                                {staffDb.map(s => <option key={s.id} value={s.id}>{s.name} ({s.id})</option>)}
+                            </select>
+                        </div>
+                        <div className="grid grid-cols-2 gap-6">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Assign Management Role</label>
+                                <select value={role} onChange={e => setRole(e.target.value)} className="w-full bg-white border p-4 rounded-2xl font-bold">
+                                    <option>Class Teacher</option>
+                                    <option>HOD</option>
+                                    <option>Lab In-charge</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Target Year</label>
+                                <select value={year} onChange={e => setYear(e.target.value)} className="w-full bg-white border p-4 rounded-2xl font-bold">
+                                    <option>1</option>
+                                    <option>2</option>
+                                    <option>3</option>
+                                    <option>4</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" className="w-full bg-emerald-600 text-white font-bold py-5 rounded-3xl shadow-xl shadow-emerald-600/20 text-lg hover:scale-[1.02] transition-all">
+                            Promote & Send Official Notification
+                        </button>
+                    </form>
+                </div>
+            );
+        };
+
+        const BroadcastView = ({ setNotificationsDb, staffDb, showToast }) => {
+            const [msg, setMsg] = useState('');
+            const handleBroadcast = () => {
+                const notes = staffDb.map(s => ({
+                    recipientId: s.id,
+                    message: `[URGENT] ${msg}`,
+                    date: new Date().toLocaleString(),
+                    read: false
+                }));
+                setNotificationsDb(prev => [...notes, ...prev]);
+                showToast(`Broadcast sent to all ${staffDb.length} faculty members.`);
+                setMsg('');
+            };
+            return (
+                <div className="max-w-xl glass-card p-10 rounded-[3rem]">
+                    <h2 className="text-2xl font-bold mb-6">Portal Broadcast</h2>
+                    <textarea 
+                        className="w-full bg-slate-50 border-2 border-emerald-500/10 p-6 rounded-3xl h-48 focus:border-emerald-500 outline-none transition-all"
+                        placeholder="Write your message to all faculty logins..."
+                        value={msg}
+                        onChange={e => setMsg(e.target.value)}
+                    ></textarea>
+                    <button onClick={handleBroadcast} className="w-full mt-6 bg-slate-900 text-white py-5 rounded-3xl font-bold shadow-xl shadow-slate-900/10 flex items-center justify-center space-x-2">
+                        <Icon name="send" />
+                        <span>Send Broadcast Message</span>
+                    </button>
+                </div>
+            );
+        };
+
+        const ResourceAudit = ({ documentsDb }) => (
+            <div className="glass-card p-8 rounded-3xl">
+                <h2 className="text-xl font-bold mb-6">Resource Audit Trail</h2>
+                <p className="text-slate-500 text-sm mb-8">Auditing all files uploaded by faculty members within the ecosystem.</p>
+                <div className="space-y-4">
+                    {['notes', 'assignments', 'projects'].map(t => documentsDb[t].map((d, i) => (
+                        <div key={i} className="flex items-center justify-between p-4 bg-white border border-slate-100 rounded-2xl">
+                            <div className="flex items-center space-x-4">
+                                <Icon name="file" className="text-emerald-600" />
+                                <span className="font-bold truncate max-w-[200px]">{d.name}</span>
+                                <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded uppercase font-bold text-slate-400">{t}</span>
+                            </div>
+                            <button className="text-xs text-rose-500 font-bold hover:underline">Revoke Access</button>
+                        </div>
+                    )))}
+                </div>
+            </div>
+        );
+
+        const PortalSettings = () => (
+            <div className="max-w-2xl space-y-6">
+                <div className="glass-card p-10 rounded-[3rem]">
+                    <h2 className="font-bold text-xl mb-6">Ecosystem Configuration</h2>
+                    <div className="space-y-4">
+                        <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                            <span>Enable Real-time WhatsApp Updates</span>
+                            <div className="w-12 h-6 bg-emerald-600 rounded-full relative"><div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></div></div>
+                        </div>
+                        <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                            <span>Auto-generate Student Passwords</span>
+                            <div className="w-12 h-6 bg-slate-200 rounded-full relative"><div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- TEACHER MODULE ---
+
+        const TeacherPortal = ({ view, setView, user, setDocumentsDb, documentsDb, studentsDb, setStudentsDb, showToast }) => {
+            switch(view) {
+                case 'dashboard': return <TeacherDashboard user={user} setView={setView} />;
+                case 'takeAttendance': return <TeacherTakeAttendance showToast={showToast} />;
+                case 'upload': return <TeacherUpload documentsDb={documentsDb} setDocumentsDb={setDocumentsDb} showToast={showToast} />;
+                case 'registration': return <TeacherRegistration setStudentsDb={setStudentsDb} showToast={showToast} />;
+                case 'schedule': return <TeacherWeeklySchedule />;
+                case 'profile': return <TeacherProfile user={user} />;
+                default: return <TeacherDashboard user={user} setView={setView} />;
+            }
+        };
+
+        const TeacherDashboard = ({ user, setView }) => (
+            <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <StatCard icon="calendar" label="Total Classes" value="124" color="bg-blue-500" />
+                    <StatCard icon="users" label="Active Students" value="842" color="bg-purple-500" />
+                    <StatCard icon="check-circle" label="Avg Attendance" value="84%" color="bg-emerald-500" />
+                    <StatCard icon="file-plus" label="Docs Uploaded" value="48" color="bg-amber-500" />
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-6 mt-8">
+                    <QuickLink icon="users" label="Take Attendance" color="bg-emerald-600" onClick={() => setView('takeAttendance')} />
+                    <QuickLink icon="upload-cloud" label="Upload Files" color="bg-blue-500" onClick={() => setView('upload')} />
+                    <QuickLink icon="user-plus" label="Register Student" color="bg-purple-500" onClick={() => setView('registration')} />
+                    <QuickLink icon="calendar" label="Weekly Schedule" color="bg-amber-500" onClick={() => setView('schedule')} />
+                    <QuickLink icon="user-circle" label="My Profile" color="bg-rose-500" onClick={() => setView('profile')} />
+                </div>
+
+                <div className="glass-card p-6 rounded-3xl mt-8">
+                    <h3 className="text-xl font-bold mb-6">Today's Teaching Schedule</h3>
+                    <div className="space-y-4">
+                        <TeacherScheduleRow subject="Data Structures" batch="CSE 3rd Year" time="09:00 AM" students={64} onClick={() => setView('takeAttendance')} />
+                        <TeacherScheduleRow subject="Algorithm Design" batch="CSE 3rd Year" time="11:00 AM" students={58} onClick={() => setView('takeAttendance')} />
+                        <TeacherScheduleRow subject="Database Systems" batch="IT 2nd Year" time="02:00 PM" students={62} onClick={() => setView('takeAttendance')} />
+                    </div>
+                </div>
+            </>
+        );
+
+        const TeacherScheduleRow = ({ subject, batch, time, students, onClick }) => (
+            <div className="flex items-center justify-between p-5 bg-white border border-slate-100 rounded-2xl group transition-all">
+                <div className="flex items-center space-x-6">
+                    <div className="text-center w-20">
+                        <p className="font-bold text-emerald-600">{time}</p>
+                    </div>
+                    <div className="h-10 w-px bg-slate-100"></div>
+                    <div>
+                        <p className="font-bold text-lg text-slate-900">{subject}</p>
+                        <p className="text-sm text-slate-500">{batch} • {students} Students</p>
+                    </div>
+                </div>
+                <button 
+                    onClick={onClick}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-xl font-bold transition-all shadow-lg shadow-emerald-600/20"
+                >
+                    Mark Attendance
+                </button>
+            </div>
+        );
+
+        const TeacherTakeAttendance = ({ showToast }) => {
+            const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                showToast("Attendance marked successfully! SMS and WhatsApp notification delivered securely to parents of absent students.");
+            };
+
+            return (
+                <div className="space-y-6">
+                    <div className="glass-card p-6 rounded-3xl grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
+                        <Select label="Batch/Year" options={['CSE 1st Year', 'CSE 2nd Year', 'CSE 3rd Year', 'CSE 4th Year']} />
+                        <Select label="Subject" options={SUBJECTS} />
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Date</label>
+                            <input 
+                                type="date" 
+                                value={date}
+                                onChange={(e) => setDate(e.target.value)}
+                                className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900" 
+                            />
+                        </div>
+                        <button className="bg-emerald-600 text-white py-2 rounded-xl font-bold shadow-lg shadow-emerald-600/20">Fetch List</button>
+                    </div>
+
+                    <div className="glass-card rounded-3xl overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left">
+                                <thead className="bg-slate-50 text-slate-500 text-sm">
+                                    <tr>
+                                        <th className="p-6">Roll No</th>
+                                        <th className="p-6">Student Name</th>
+                                        <th className="p-6 text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 text-slate-900">
+                                    {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
+                                        <tr key={i} className="hover:bg-slate-50/50 transition-all">
+                                            <td className="p-6 font-bold">BT202100{i}</td>
+                                            <td className="p-6">Student Name {i}</td>
+                                            <td className="p-6">
+                                                <div className="flex justify-center space-x-4">
+                                                    <StatusRadio name={`att-${i}`} value="P" label="Present" color="text-emerald-600" />
+                                                    <StatusRadio name={`att-${i}`} value="A" label="Absent" color="text-rose-500" />
+                                                    <StatusRadio name={`att-${i}`} value="L" label="Leave" color="text-amber-600" />
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="p-8 flex justify-end">
+                            <button onClick={handleSubmit} className="bg-emerald-600 hover:bg-emerald-700 text-white px-12 py-3 rounded-2xl font-bold text-lg shadow-xl shadow-emerald-600/20 transform hover:-translate-y-1 transition-all">
+                                Submit Record
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const StatusRadio = ({ name, value, label, color }) => (
+            <label className="flex items-center space-x-2 cursor-pointer group">
+                <input type="radio" name={name} value={value} className="w-4 h-4 accent-emerald-500" />
+                <span className={`text-xs font-bold ${color}`}>{label}</span>
+            </label>
+        );
+
+        const TeacherUpload = ({ documentsDb, setDocumentsDb, showToast }) => {
+            const [tab, setTab] = useState('notes');
+            const [title, setTitle] = useState('');
+            const [category, setCategory] = useState('Notes');
+            const [selectedFile, setSelectedFile] = useState(null);
+            const fileInputRef = React.useRef(null);
+
+            const handleFileChange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    setSelectedFile(file);
+                    if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ''));
+                }
+            };
+
+            const handleUpload = () => {
+                if(!title) return showToast("Please provide a title");
+                const catStr = category.toLowerCase() === 'project details' ? 'projects' : category.toLowerCase();
+                const newDoc = {
+                    name: selectedFile ? selectedFile.name : `${title}.pdf`,
+                    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                    size: selectedFile ? `${(selectedFile.size / 1024 / 1024).toFixed(1)} MB` : '1.2 MB'
+                };
+                setDocumentsDb(prev => ({ ...prev, [catStr]: [newDoc, ...(prev[catStr] || [])] }));
+                setTitle('');
+                setSelectedFile(null);
+                showToast(`Success! "${newDoc.name}" directly pushed to all Student Portals instantly.`);
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div className="lg:col-span-1 space-y-6">
+                        <div className="glass-card p-6 rounded-3xl space-y-4">
+                            <h3 className="font-bold text-lg mb-4 text-slate-900">Upload New Resource</h3>
+                            <Select label="Subject" options={SUBJECTS} />
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Category</label>
+                                <select
+                                    value={category}
+                                    onChange={(e) => setCategory(e.target.value)}
+                                    className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                >
+                                    {['Notes', 'Assignments', 'Project Details'].map(o => <option key={o}>{o}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Title</label>
+                                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 placeholder-slate-400 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Unit 3 Notes" />
+                            </div>
+                            {/* Hidden real file input */}
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                                accept=".pdf,.pptx,.zip,.docx"
+                                className="hidden"
+                            />
+                            <div
+                                onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                                className={`border-2 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center space-y-3 transition-all cursor-pointer group ${selectedFile ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 hover:border-emerald-500/50'}`}
+                            >
+                                <div className={`p-4 rounded-2xl group-hover:scale-110 transition-all ${selectedFile ? 'bg-emerald-600 text-white' : 'bg-emerald-600/10 text-emerald-600'}`}>
+                                    <Icon name={selectedFile ? 'check-circle' : 'upload-cloud'} size={32} />
+                                </div>
+                                <div className="text-center">
+                                    {selectedFile ? (
+                                        <>
+                                            <p className="font-bold text-emerald-700 text-sm truncate max-w-[180px]">{selectedFile.name}</p>
+                                            <p className="text-xs text-emerald-600">{(selectedFile.size/1024/1024).toFixed(2)} MB • Click to change</p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <p className="font-bold text-slate-700">Click to Choose File</p>
+                                            <p className="text-xs text-slate-400">PDF, PPTX, DOCX, ZIP (Max 50MB)</p>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                            <button onClick={handleUpload} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-bold shadow-lg shadow-emerald-600/20 transition-all">Start Upload to Ecosystem</button>
+                        </div>
+                    </div>
+                    <div className="lg:col-span-2 glass-card p-0 rounded-3xl overflow-hidden">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                            <h3 className="font-bold text-xl text-slate-900">Recent Uploads</h3>
+                            <div className="flex bg-white border border-slate-200 p-1 rounded-lg shadow-sm">
+                                {['notes', 'assignments', 'projects'].map(t => (
+                                    <button onClick={() => setTab(t)} key={t} className={`px-4 py-1 rounded-md text-xs font-bold capitalize transition-all ${tab === t ? 'bg-emerald-100 text-emerald-700' : 'text-slate-600 hover:text-emerald-600'}`}>
+                                        {t}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="p-6 space-y-4">
+                            {documentsDb[tab] && documentsDb[tab].map((doc, i) => (
+                                <div key={i} className="flex items-center justify-between p-4 bg-white border border-slate-100 rounded-2xl hover:bg-emerald-50/50 hover:border-emerald-100 transition-all">
+                                    <div className="flex items-center space-x-4">
+                                        <div className="bg-emerald-500/10 p-2 rounded-lg text-emerald-600">
+                                            <Icon name="file-text" />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-slate-900">{doc.name}</p>
+                                            <p className="text-xs text-slate-400">Uploaded on {doc.date} • {doc.size}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex space-x-2">
+                                        <button className="p-2 hover:bg-emerald-100 rounded-lg text-emerald-600"><Icon name="edit-2" size={16} /></button>
+                                        <button className="p-2 hover:bg-rose-100 rounded-lg text-rose-500"><Icon name="trash-2" size={16} /></button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TeacherRegistration = ({ setStudentsDb, showToast }) => {
+            const [form, setForm] = useState({ name: '', id: '', password: '', year: '1st Year', branch: 'Computer Science', email: '', phone: '', parentPhone: '' });
+            const [photoPreview, setPhotoPreview] = useState(null);
+            const [showPass, setShowPass] = useState(false);
+            const photoInputRef = React.useRef(null);
+
+            const handleChange = (field, val) => setForm(prev => ({ ...prev, [field]: val }));
+
+            const handlePhotoChange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => setPhotoPreview(ev.target.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleRegister = (e) => {
+                e.preventDefault();
+                if (!form.name || !form.id) return showToast('Name and Roll Number are required!');
+                if (!form.password) return showToast('Password is required!');
+                const newStudent = {
+                    ...SAMPLE_STUDENT,
+                    name: form.name,
+                    id: form.id,
+                    password: form.password,
+                    year: form.year,
+                    branch: form.branch,
+                    email: form.email || `${form.id.toLowerCase()}@sspsit.edu.in`,
+                    phone: form.phone,
+                    parentPhone: form.parentPhone,
+                    photo: photoPreview || `https://api.dicebear.com/7.x/avataaars/svg?seed=${form.name}`
+                };
+                setStudentsDb(prev => [...prev.filter(s => s.id !== form.id), newStudent]);
+                showToast(`Student "${form.name}" (ID: ${form.id}) registered! Login is now active.`);
+                setForm({ name: '', id: '', password: '', year: '1st Year', branch: 'Computer Science', email: '', phone: '', parentPhone: '' });
+                setPhotoPreview(null);
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto glass-card p-10 rounded-[3rem]">
+                    <div className="flex items-center space-x-4 mb-10">
+                        <div className="bg-emerald-600 p-4 rounded-3xl shadow-lg shadow-emerald-600/20">
+                            <Icon name="user-plus" className="text-white w-8 h-8" />
+                        </div>
+                        <div>
+                            <h2 className="text-3xl font-bold text-slate-900">Register New Student</h2>
+                            <p className="text-slate-500">Student logs in with Roll Number + Password after registration</p>
+                        </div>
+                    </div>
+                    <form onSubmit={handleRegister} className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        {/* Photo Upload */}
+                        <div className="md:col-span-2 flex items-center space-x-6">
+                            <input type="file" ref={photoInputRef} onChange={handlePhotoChange} accept="image/*" className="hidden" />
+                            <div
+                                onClick={() => photoInputRef.current && photoInputRef.current.click()}
+                                className="w-24 h-24 rounded-3xl border-4 border-dashed border-slate-200 hover:border-emerald-500 cursor-pointer transition-all overflow-hidden flex items-center justify-center bg-slate-50 group flex-shrink-0"
+                            >
+                                {photoPreview ? (
+                                    <img src={photoPreview} alt="Preview" className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="text-center">
+                                        <Icon name="camera" className="w-8 h-8 text-slate-300 group-hover:text-emerald-500 mx-auto transition-all" />
+                                        <p className="text-[10px] text-slate-400 mt-1">Upload Photo</p>
+                                    </div>
+                                )}
+                            </div>
+                            <div>
+                                <p className="font-bold text-slate-900">Student Photo</p>
+                                <p className="text-sm text-slate-500 mt-1">Click the box to upload a photo. JPG, PNG supported.</p>
+                                {photoPreview && (
+                                    <button type="button" onClick={() => setPhotoPreview(null)} className="text-xs text-rose-500 font-bold mt-2 hover:underline">Remove Photo</button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Full Name</label>
+                            <input value={form.name} onChange={e=>handleChange('name',e.target.value)} type="text" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Aman Sharma" required />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Roll Number (Login ID)</label>
+                            <input value={form.id} onChange={e=>handleChange('id',e.target.value)} type="text" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="e.g. BT2022001" required />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Set Password</label>
+                            <div className="relative">
+                                <input value={form.password} onChange={e=>handleChange('password',e.target.value)} type={showPass ? 'text' : 'password'} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 pr-10 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Min. 6 characters" required />
+                                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-emerald-600 transition-all">
+                                    <Icon name={showPass ? 'eye-off' : 'eye'} className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Year</label>
+                            <select value={form.year} onChange={e=>handleChange('year',e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                {['1st Year','2nd Year','3rd Year','4th Year'].map(o=><option key={o}>{o}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Branch</label>
+                            <select value={form.branch} onChange={e=>handleChange('branch',e.target.value)} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                {['Computer Science','Mechanical','Civil','Electronics','Electrical'].map(o=><option key={o}>{o}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Email Address</label>
+                            <input value={form.email} onChange={e=>handleChange('email',e.target.value)} type="email" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="student@sspsit.edu.in" />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Phone Number</label>
+                            <input value={form.phone} onChange={e=>handleChange('phone',e.target.value)} type="text" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="+91 99999 88888" />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Parent's Contact (WhatsApp)</label>
+                            <input value={form.parentPhone} onChange={e=>handleChange('parentPhone',e.target.value)} type="text" className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="+91 88888 77777" />
+                        </div>
+                        <div className="md:col-span-2 bg-emerald-50/50 rounded-2xl p-4 flex items-center space-x-3 border border-emerald-100">
+                            <Icon name="info" className="text-emerald-600 w-5 h-5 flex-shrink-0" />
+                            <p className="text-sm text-slate-600">After registration, a welcome notification will be sent to the parent via <strong>WhatsApp &amp; SMS</strong>.</p>
+                        </div>
+                        <div className="md:col-span-2">
+                            <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-5 rounded-3xl shadow-2xl shadow-emerald-600/30 text-xl transform hover:scale-[1.02] transition-all">
+                                Register Student &amp; Create Login
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            );
+        };
+
+
+        const TeacherProfile = ({ user }) => (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-1 glass-card p-8 rounded-3xl text-center">
+                    <img src={user.photo} className="w-32 h-32 rounded-3xl mx-auto mb-6 border-4 border-white shadow-2xl" alt="profile" />
+                    <h3 className="text-2xl font-bold">{user.name}</h3>
+                    <p className="text-emerald-600 font-medium">{user.position}</p>
+                    <p className="text-xs text-slate-500 mt-2">ID: {user.id}</p>
+                    <div className="mt-8 pt-8 border-t border-slate-800 text-left space-y-4">
+                        <div className="flex items-center space-x-3 text-slate-400">
+                            <Icon name="mail" size={18} />
+                            <span className="text-sm">{user.email}</span>
+                        </div>
+                        <div className="flex items-center space-x-3 text-slate-400">
+                            <Icon name="phone" size={18} />
+                            <span className="text-sm">{user.phone}</span>
+                        </div>
+                    </div>
+                </div>
+                <div className="lg:col-span-2 glass-card p-8 rounded-3xl">
+                    <h3 className="text-xl font-bold mb-8 border-b border-slate-800 pb-4">Faculty Dossier</h3>
+                    <div className="space-y-8">
+                        <div>
+                            <p className="text-xs text-slate-500 uppercase tracking-widest font-bold mb-4">Core Competencies</p>
+                            <div className="flex flex-wrap gap-2">
+                                {user.subjects.map(s => (
+                                    <span key={s} className="px-4 py-2 bg-emerald-600/10 text-emerald-700 rounded-xl font-bold text-sm border border-emerald-500/20">{s}</span>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <InfoItem label="Qualification" value={user.qualification} />
+                            <InfoItem label="Designation" value={user.designation} />
+                            <InfoItem label="Join Date" value="Aug 15, 2018" />
+                            <InfoItem label="Research Papers" value="12" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const TeacherWeeklySchedule = () => {
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const schedule = {
+                'Monday': [{time:'09:00 AM', sub:'Data Structures', batch:'CSE 3rd'}, {time:'11:00 AM', sub:'Algorithms', batch:'CSE 3rd'}, {time:'02:00 PM', sub:'DB Systems', batch:'IT 2nd'}],
+                'Tuesday': [{time:'10:00 AM', sub:'Algorithms', batch:'CSE 3rd'}, {time:'01:00 PM', sub:'Data Structures', batch:'CSE 2nd'}],
+                'Wednesday': [{time:'09:00 AM', sub:'DB Systems', batch:'IT 2nd'}, {time:'11:00 AM', sub:'Data Structures', batch:'CSE 3rd'}],
+                'Thursday': [{time:'10:00 AM', sub:'Algorithms', batch:'CSE 3rd'}, {time:'03:00 PM', sub:'DB Systems', batch:'IT 3rd'}],
+                'Friday': [{time:'09:00 AM', sub:'Data Structures', batch:'CSE 4th'}, {time:'11:00 AM', sub:'Algorithms', batch:'CSE 3rd'}],
+                'Saturday': [{time:'10:00 AM', sub:'Lab Session', batch:'CSE 3rd'}]
+            };
+            const colors = ['bg-emerald-500', 'bg-blue-500', 'bg-purple-500', 'bg-amber-500', 'bg-rose-500', 'bg-teal-500'];
+            return (
+                <div className="space-y-6">
+                    <div className="glass-card p-6 rounded-3xl flex items-center space-x-4">
+                        <div className="bg-emerald-600/10 p-3 rounded-xl text-emerald-600"><Icon name="calendar" /></div>
+                        <div>
+                            <h3 className="font-bold text-lg text-slate-900">My Weekly Teaching Schedule</h3>
+                            <p className="text-sm text-slate-500">Full week class plan • Dr. Priya Singh</p>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        {days.map((day, di) => (
+                            <div key={day} className="glass-card p-6 rounded-3xl">
+                                <div className="flex items-center space-x-3 mb-5">
+                                    <div className={`w-3 h-3 rounded-full ${colors[di]}`}></div>
+                                    <h4 className="font-bold text-slate-900">{day}</h4>
+                                    <span className="ml-auto text-xs bg-slate-100 text-slate-500 px-2 py-1 rounded-full font-bold">{schedule[day]?.length || 0} classes</span>
+                                </div>
+                                <div className="space-y-3">
+                                    {schedule[day]?.map((cls, ci) => (
+                                        <div key={ci} className="flex items-center space-x-3 p-3 bg-slate-50 rounded-xl">
+                                            <div className={`w-1.5 h-10 rounded-full ${colors[di]}`}></div>
+                                            <div>
+                                                <p className="font-bold text-slate-900 text-sm">{cls.sub}</p>
+                                                <p className="text-xs text-slate-500">{cls.time} · {cls.batch}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const Select = ({ label, options }) => (
+            <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{label}</label>
+                <select className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 appearance-none cursor-pointer">
+                    {options.map(o => <option key={o}>{o}</option>)}
+                </select>
+            </div>
+        );
+
+        const Input = ({ label, placeholder, type = "text" }) => (
+            <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-2">{label}</label>
+                <input type={type} className="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder={placeholder} />
+            </div>
+        );
+
+        // --- RENDER ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
